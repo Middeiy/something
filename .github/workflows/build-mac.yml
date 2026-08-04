@@ -1,0 +1,36 @@
+# Builds a universal macOS binary (Apple Silicon + Intel) in the cloud.
+# You do NOT need a Mac for this.
+#
+# Setup:
+#   1. Make a GitHub repo, put lumen.cpp in the root.
+#   2. Put this file at  .github/workflows/build-mac.yml
+#   3. Push. Go to the Actions tab, wait ~40s, download the "lumen-macos" artifact.
+#   4. Unzip it and send her the "lumen" file inside.
+
+name: build-mac
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compile for both Mac architectures
+        run: |
+          clang++ -std=c++20 -O2 -arch arm64  -o lumen-arm64 lumen.cpp
+          clang++ -std=c++20 -O2 -arch x86_64 -o lumen-x86   lumen.cpp
+          lipo -create -output lumen lumen-arm64 lumen-x86
+          chmod +x lumen
+          file lumen
+
+      - name: Check every level is still solvable
+        run: ./lumen --selftest
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lumen-macos
+          path: lumen
